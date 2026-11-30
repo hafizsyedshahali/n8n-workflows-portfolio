@@ -33,6 +33,7 @@ Several workflows started from n8n community templates and were extended and ada
 | [WhatsApp HR Assistant Multi-Agent System](workflows/ai-agents/whatsapp-hr-assistant-multi-agent/) | Multi-agent HR assistant on WhatsApp | WhatsApp, OpenAI, Supabase, Google Sheets, Gmail, Google Calendar |
 | [Voice RAG Chatbot with ElevenLabs](workflows/ai-agents/voice-rag-chatbot-elevenlabs/) | Voice Q&A over your documents | ElevenLabs, OpenAI, Qdrant, Google Drive |
 | [AI CV Screening and Scoring](workflows/ai-agents/ai-cv-screening-scoring/) | Extracts, summarises and scores uploaded CVs | n8n Form, Gemini, Google Drive, Google Sheets |
+| [AI HeadHunter](workflows/ai-agents/ai-headhunter/) | Finds LinkedIn profiles for a role and scores each candidate against written criteria | Apify, Gemini, Claude, Google Sheets, n8n Form |
 | [RAG Chatbot with Supabase and Postgres](workflows/ai-agents/rag-chatbot-supabase-postgres/) | Chat agent with document search and chat memory | Gemini, Supabase, Postgres, Google Drive |
 
 ### Customer Service
