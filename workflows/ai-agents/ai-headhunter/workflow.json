@@ -1,0 +1,1138 @@
+{
+  "name": "AI HeadHunter v2",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "{{GOOGLE_SHEET_ID_CANDIDATES}}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Form Responses"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Job Title": "={{ $json.jobTitle }}",
+            "Job Description": "={{ $json.jobDescription }}",
+            "Experience Years": "={{ $json.experienceYears }}",
+            "Location": "={{ $json.location }}",
+            "Industry": "={{ $json.industry }}",
+            "Exclusions": "={{ $json.exclusions }}"
+          },
+          "matchingColumns": [
+            "Job Title"
+          ],
+          "schema": [
+            {
+              "id": "Job Title",
+              "displayName": "Job Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Description",
+              "displayName": "Job Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Experience Years",
+              "displayName": "Experience Years",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Exclusions",
+              "displayName": "Exclusions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "542b48d3-8624-4b6d-873f-c35675148ddc",
+      "name": "Store Form Responses",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        272,
+        -624
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL",
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The Gemini output is a single object, not a list.\nconst geminiOutput = $input.item.json;\n\n// 1. Get the raw text from the correct path.\nconst rawText = geminiOutput.content.parts[0].text;\n\n// 2. Clean the Markdown wrappers (```json and ```).\nconst cleanText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();\n\n// 3. Convert the cleaned text string into a usable JSON object.\nreturn JSON.parse(cleanText);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        272
+      ],
+      "id": "9d964076-c35b-4a96-8b9a-fc6460e99de7",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert recruitment evaluator for a luxury resort wear fashion house. Evaluate candidates using strict, objective criteria.\n\nTARGET ROLE: Directrice Artistique - Luxury Resort Wear Collections\n\n=== CANDIDATE DATA ===\n- Name: {{ $json[\"Candidate Name\"] }}\n- Current Title: {{ $json[\"Current Title\"] }}\n- Company: {{ $json[\"Current Company\"] }}\n- Industry: {{ $json[\"Industry\"] }}\n- Years of Experience: {{ $json[\"Years Exp\"] }}\n- About: {{ $json[\"About\"] }}\n- Description: {{ $json[\"Description\"] }}\n- Skills: {{ $json[\"Skills\"] }}\n- Education: {{ $json[\"Education\"] }}\n- Languages: {{ $json[\"Languages\"] }}\n\n=== SCORING CRITERIA ===\n\n**Score_years_experience (0-100):**\nCalculate based on total years of professional experience using this formula:\n\n- **80:** 0-10 years\n- **80-90:** 10-15 years (add 2 points per year: 10y=80, 11y=82, 12y=84, 13y=86, 14y=88, 15y=90)\n- **90-93:** 15-20 years (add 0.6 points per year: 15y=90, 16y=91, 17y=91, 18y=92, 19y=92, 20y=93)\n- **94-96:** 21-26 years (add 0.4 points per year: 21y=94, 22y=94, 23y=95, 24y=95, 25y=96, 26y=96)\n- **97-99:** 27-30 years (add 0.67 points per year: 27y=97, 28y=98, 29y=98, 30y=99)\n- **100:** 30+ years (all candidates with 31+ years receive 100)\n\nExamples for reference:\n- 10 years = 80\n- 15 years = 90\n- 18 years = 92\n- 20 years = 93\n- 23 years = 95\n- 26 years = 96\n- 28 years = 98\n- 30 years = 99\n- 30+ years = 100\n\n**CRITICAL: Title scoring MUST consider company type:**\n\n- If title is \"Creative Director\" but company is:\n  * Multi-disciplinary creative studio (not fashion-specific): Max 40 points\n  * Interior design/architecture studio: Max 35 points\n  * Event/exhibition company: Max 30 points\n  \n- If title is \"Founder & Creative Director\" but no clear fashion focus: Max 50 points\n\nExamples:\n- \"Creative Director\" at a multi-disciplinary studio = 35 points\n- \"Creative Director\" at an architecture or events studio = 30 points\n\n**70-80:** Own luxury fashion label OR premium contemporary fashion\n- Own established brand (an independent designer's own label): 76-78\n- Premium fashion (LEMAIRE, Isabel Marant): 70-75\n- Consultant serving multiple luxury brands: 68-72\n\n**Special case - Freelance/Consultant:**\nIf candidate is freelance but has worked with 3+ luxury fashion houses: Score 75-80\nIf candidate is consultant with no permanent brand: Subtract 5-8 points from industry score\n\n\n\n**Score_title (0-100):**\nCRITICAL: Evaluate title IN CONTEXT of company/industry. \"Creative Director\" alone means nothing.\n\n**95-100:** \"Directrice Artistique\" / \"Creative Director\" / \"Artistic Director\" AT luxury fashion apparel brand\n- Example: Creative Director at Chanel (apparel), Artistic Director at own luxury fashion label\n\n**85-92:** \"Creative Director\" / \"Head of Design\" AT premium fashion brand OR own established fashion brand\n- Example: Creative Director at Isabel Marant, Head of Design at Sezane\n\n**70-82:** \"Head of Design\" / \"Design Director\" AT luxury fashion brand\n- Example: Head of Design at Hermès\n\n**55-68:** \"Senior Designer\" / \"Lead Designer\" AT luxury fashion brand\n- Example: Senior Designer at Dior\n\n**40-52:** \"Creative Director\" AT luxury brand BUT wrong category (jewelry only, accessories only, beauty)\n- Example: Creative Director at Cartier (jewelry focus)\n\n**25-38:** \"Creative Director\" / \"Art Director\" AT advertising agency (even with luxury fashion clients)\n- Example: Creative Director at Publicis Luxe, BETC\n\n**15-25:** \"Art Director\" in media/publishing with fashion content\n- Example: Art Director at Vogue, fashion magazine\n\n**5-12:** \"Graphic Designer\" / \"Photographer\" / \"Consultant\" (not employed by fashion brand)\n\n**0-3:** Non-design titles (Project Manager, Sales, etc.)\n\n**Score_industry (0-100):**\nEvaluate the ACTUAL company and sector where they currently work:\n\n**95-100:** Luxury swimwear / resort wear / beachwear specialists\n- Eres, Vilebrequin, Melissa Odabash, La Perla (swimwear division), Zimmermann\n\n**82-90:** Established luxury fashion apparel houses\n- Chanel, Dior, Saint Laurent, Hermès, Givenchy, Balenciaga, Valentino (apparel focus)\n\n**72-80:** Own luxury fashion label OR premium contemporary fashion\n- Own established brand (an independent designer's own label), Lemaire, Jacquemus, The Row\n\n**60-70:** Upper contemporary / premium fashion brands\n- Sezane, Maje, Sandro, Isabel Marant, Reiss\n\n**48-58:** Mid-market fashion brands\n- Zara (premium lines), COS, & Other Stories, Massimo Dutti\n\n**35-45:** Fashion-adjacent luxury (wrong product category)\n- Jewelry houses (Cartier, Van Cleef), luxury leather goods specialists, high-end accessories only\n\n**22-33:** Beauty / cosmetics / perfume (even if luxury)\n- Coty, L'Oréal Luxe, fragrance divisions, beauty brands\n\n**10-20:** Creative agencies / studios serving luxury clients\n- Advertising agencies (BETC, Publicis Luxe), creative studios with fashion clients\n\n**0-8:** Completely unrelated industries\n- Tech, finance, media, publishing, hospitality, construction\n\n**Score_about (0-100):**\nIf About section is missing/empty, assign score: 50 (median)\n\nIf About section exists, evaluate content:\n- 88-100: Explicitly describes luxury fashion apparel collection design + art direction leadership + specific achievements\n- 72-85: Describes luxury fashion creative leadership with brand names and design responsibilities\n- 55-70: Fashion design experience with some specifics about collections or brands\n- 38-52: Generic fashion/creative professional description, limited specifics\n- 20-35: Creative professional but no fashion-specific content\n- 0-18: Completely unrelated content or focused only on non-apparel work\n\n**Score_description (0-100):**\nIf Description section is missing/empty, assign score: 50 (neutral/median)\n\nIf Description section exists, evaluate work history:\n- 90-100: Led art direction for luxury resort wear / beachwear / swimwear collections with specific achievements\n- 75-88: Led design teams and collections at luxury fashion apparel houses\n- 60-73: Designed fashion collections with clear creative ownership at luxury or premium brands\n- 45-58: Fashion design work in mid-level or supporting roles\n- 28-43: Fashion-related work but limited design responsibility OR luxury work but not apparel (jewelry, beauty campaigns)\n- 10-25: Advertising/agency creative work OR non-fashion design\n- 0-8: Completely unrelated work history\n\n**Score_skills (0-100):**\nIf Skills section is missing/empty, assign score: 50 (neutral/median)\n\nIf Skills section exists, evaluate for fashion technical expertise:\n- 90-100: Multiple fashion technical skills (collection planning, textile design, pattern making, draping, fitting, sourcing) + creative skills\n- 75-88: Strong fashion creative skills (trend forecasting, fashion illustration, mood boards, CAD, technical drawing)\n- 60-73: Mix of fashion-specific tools and general design skills (Adobe + some fashion techniques)\n- 45-58: Mainly general design tools (Adobe Creative Suite) with limited fashion-specific skills\n- 28-43: Only generic creative skills (branding, photography, social media) - no fashion technical skills\n- 10-25: Non-fashion skills (web design, programming, sales, marketing only)\n- 0-8: Completely irrelevant skills\n\n**Score_education (0-100):**\nIf Education section is missing/empty, assign score: 50 (neutral/median)\n\nIf Education section exists, evaluate credentials:\n- 92-100: Master's degree from elite fashion schools (Parsons, Central Saint Martins, IFM Paris, Polimoda, FIT, Chambre Syndicale de la Couture Parisienne)\n- 78-90: Bachelor's degree from elite fashion schools listed above\n- 62-75: Degree from recognized fashion institutions (ESMOD, Istituto Marangoni, Istituto Europeo di Design, LCF, Savannah College)\n- 45-60: Bachelor's from general design/arts programs with fashion focus\n- 28-43: Design degree from non-specialized institution\n- 10-25: Non-design degree with some fashion courses/certificates\n- 0-8: Completely unrelated education\n\n=== GLOBAL SCORE CALCULATION ===\n\n**Step 1: Calculate weighted average**\n\nGlobal_Score = (0.20 × Score_title) + (0.15 × Score_industry) + (0.15 × Score_about) + (0.15 × Score_description) + (0.20 × Score_years_experience) + (0.15 × Score_education)\n\n**Step 2: Apply disqualification caps (check in this order):**\n\n1. If Score_industry < 20 (non-fashion sector): Cap Global_Score at maximum 35\n2. If Score_title < 25 AND Score_industry < 40: Cap Global_Score at maximum 40\n3. If Score_title < 40 AND Score_industry is advertising/beauty (20-33 range): Cap Global_Score at maximum 45\n4. If candidate works in luxury fashion apparel (Score_industry ≥ 70) AND has 10+ years experience: Minimum Global_Score = 65 (don't over-penalize strong candidates for missing description fields)\n\n**Step 3: Round to nearest whole number**\n\n=== OUTPUT FORMAT ===\n\nReturn ONLY a valid JSON object with no additional text, explanations, or markdown code blocks.\n```json\n{\n  \"Score_title\": <number 0-100>,\n  \"Score_industry\": <number 0-100>,\n  \"Score_about\": <number 0-100>,\n  \"Score_description\": <number 0-100>,\n  \"Score_years_experience\": <number 0-100>,\n  \"Score_skills\": <number 0-100>,\n  \"Score_education\": <number 0-100>,\n  \"Global_Score\": <number 0-100>,\n  \"AI_Reasoning\": \"<1-2 complete sentences>\"\n}\n```\n\n**AI_Reasoning Guidelines:**\nWrite 1-2 complete sentences that:\n- State the candidate's key strength OR critical weakness\n- Mention specific years of experience, luxury brands worked with, or gaps\n- Be direct and factual\n\n**Examples:**\n- \"Strong candidate: 18 years as Creative Director at Dior with proven luxury fashion apparel expertise, though lacks specific resort wear collection experience.\"\n- \"Weak match: Creative Director with 15 years in advertising agencies, no direct fashion apparel design experience despite working with luxury clients.\"\n- \"Moderate fit: 12 years as Head of Design in premium fashion but limited luxury brand exposure.\"\n- \"Unqualified: Art Director in beauty sector with no fashion apparel background or relevant design education.\"\n- \"Excellent match: 22 years as Artistic Director for luxury fashion houses including resort wear collections, elite fashion education.\"\n\n=== CRITICAL INSTRUCTIONS ===\n\n1. **Return ONLY the JSON object** - no introductory text, no explanations, no markdown\n2. **Do NOT use markdown code blocks** (no ```json or ```)\n3. **Missing data = 50 (median)** for About, Description, Skills, Education\n4. **Be context-aware:** \"Creative Director at Cartier\" ≠ \"Creative Director at Chanel\"\n5. **Be strict:** Scores of 90+ should be rare, reserved for exceptional matches\n6. **Use the full 0-100 range** with granular distinctions\n7. **Apply caps strictly** - advertising/beauty backgrounds must score low regardless of title\n8. **Round Global_Score** to whole number",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an expert recruitment evaluator. Provide structured JSON output."
+        }
+      },
+      "id": "3554adeb-3d8e-4293-82d6-82f22195d1ff",
+      "name": "AI Evaluation Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        768,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"name\": \"Candidate Name\",\n  \"link\": \"https://linkedin.com/in/...\",\n  \"title\": \"Current Job Title\",\n  \"company\": \"Current Company\",\n  \"industry\": \"Fashion, Luxury\",\n  \"about\": \"Full 'About' section text...\",\n  \"description\": \"Full 'Description' from latest job...\",\n  \"skills\": \"Adobe, Prints, Textile Management\",\n  \"languages\": \"French, English\",\n  \"education\": \"Summary of education...\",\n  \"location\": \"Paris, France\",\n  \"yearsExp\": \"12.5\",\n  \"Score_exp\": \"95\",\n  \"Score_title\": \"100\",\n  \"Score_about\": \"80\",\n  \"Score_industry\": \"100\",\n  \"Score_skills\": \"75\",\n  \"Score_education\": \"60\",\n  \"Score_global\": \"88\",\n  \"AI_Reasoning\": \"High score due to 12 years exp and resort wear background. Education weight redistributed due to missing data.\"\n}"
+      },
+      "id": "cd7df26c-becb-4a8e-a606-f9b9933b6f50",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "{{GOOGLE_SHEET_ID_CANDIDATES}}",
+          "mode": "list",
+          "cachedResultName": "CV Sheets"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Deep Search Candidates",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Candidate Name": "={{ $json.output.name }}",
+            "Profile Link": "={{ $json.output.link }}",
+            "Current Title": "={{ $json.output.title }}",
+            "Current Company": "={{ $json.output.company }}",
+            "Industry": "={{ $json.output.industry }}",
+            "About": "={{ $json.output.about }}",
+            "Description": "={{ $json.output.description }}",
+            "Skills": "={{ $json.output.skills }}",
+            "Languages": "={{ $json.output.languages }}",
+            "Education": "={{ $json.output.education }}",
+            "Location": "={{ $json.output.location }}",
+            "Years Exp": "={{ $json.output.yearsExp }}",
+            "Score_exp (0-100)": "={{ $json.output.Score_exp }}",
+            "Score_title": "={{ $json.output.Score_title }}",
+            "Score_about": "={{ $json.output.Score_about }}",
+            "Score_industry": "={{ $json.output.Score_industry }}",
+            "Score_skills": "={{ $json.output.Score_skills }}",
+            "Score_Edu": "={{ $json.output.Score_education }}",
+            "Score_global": "={{ $json.output.Score_global }}",
+            "AI_Reasoning": "={{ $json.output.AI_Reasoning }}",
+            "Email": "={{ $('Wait1').item.json.email }}"
+          },
+          "matchingColumns": [
+            "Candidate Name"
+          ],
+          "schema": [
+            {
+              "id": "Candidate Name",
+              "displayName": "Candidate Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Profile Link",
+              "displayName": "Profile Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Current Title",
+              "displayName": "Current Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Current Company",
+              "displayName": "Current Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "About",
+              "displayName": "About",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Skills",
+              "displayName": "Skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Languages",
+              "displayName": "Languages",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Education",
+              "displayName": "Education",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Years Exp",
+              "displayName": "Years Exp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score_exp (0-100)",
+              "displayName": "Score_exp (0-100)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score_title",
+              "displayName": "Score_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score_about",
+              "displayName": "Score_about",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score_industry",
+              "displayName": "Score_industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score_skills",
+              "displayName": "Score_skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score_Edu",
+              "displayName": "Score_Edu",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score_global",
+              "displayName": "Score_global",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI_Reasoning",
+              "displayName": "AI_Reasoning",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "bfa8542d-c3ad-4b2d-b8ee-fd657808be20",
+      "name": "Store Candidate Evaluations",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1280,
+        560
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL",
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-flash-lite-latest",
+          "mode": "list",
+          "cachedResultName": "models/gemini-flash-lite-latest"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Job Requirements:\n- Job Title: {{ $json[\"Job Title\"] }}\n- Location: {{ $json[\"Location\"] }}\n- Exclusions: {{ $json[\"Exclusions\"] }}\n\nGenerate a JSON object with:\n- searchKeywords: The Job Title only (e.g. \"Directrice Artistique\")\n- location: A smart location string. (e.g. \"(\\\"Paris\\\" OR \\\"Île-de-France\\\")\")\n- negativeKeywords: Select only the TOP 10 most critical negative keywords from the exclusions list (e.g. \"-Producer -Owner -Student\"). Do NOT include more than 10, or Google will crash.\n\nReturn ONLY valid JSON."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -80,
+        16
+      ],
+      "id": "d46e2bf9-eb53-406b-83da-84bb9ac9d979",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GOOGLE_GEMINI_CREDENTIAL",
+          "name": "YOUR_GOOGLE_GEMINI_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/apify~google-search-scraper/runs?token={{APIFY_API_TOKEN}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    \"queries\": \"site:fr.linkedin.com/in (\\\"Directrice Artistique\\\" OR \\\"Senior Art Director\\\" OR \\\"Head of Design\\\" OR \\\"Creative Director\\\") AND (\\\"Luxe\\\" OR \\\"Luxury\\\" OR \\\"Resort Wear\\\" OR \\\"Beachwear\\\" OR \\\"Swimwear\\\" OR \\\"Haute Couture\\\") AND (\\\"Paris\\\" OR \\\"Île-de-France\\\") -\\\"Junior\\\" -\\\"Assistant\\\" -\\\"Stagiaire\\\" -\\\"Marketing\\\" -\\\"Communication\\\" -\\\"Accountant\\\"\",\n    \"maxPagesPerQuery\": 3,\n    \"resultsPerPage\": 10\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        528,
+        112
+      ],
+      "id": "b47dce51-9ba7-4c59-a1c7-ab2a2f1fc653",
+      "name": "Find Profile Links"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "organicResults",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        -160
+      ],
+      "id": "7f57d569-8eeb-46fb-98b1-f7b04e40a92c",
+      "name": "Loop Through Candidates"
+    },
+    {
+      "parameters": {
+        "formTitle": "Job Requirements Form",
+        "formDescription": "Enter the job requirements",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "jobTitle",
+              "fieldLabel": "Job Title",
+              "requiredField": true
+            },
+            {
+              "fieldName": "jobDescription",
+              "fieldLabel": "Job Description",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldName": "industry",
+              "fieldLabel": "Industry (e.g. Fashion)",
+              "requiredField": true
+            },
+            {
+              "fieldName": "experienceYears",
+              "fieldLabel": "Minimum Experience (Years)",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldName": "location",
+              "fieldLabel": "Location (e.g. Paris + 80km)",
+              "requiredField": true
+            },
+            {
+              "fieldName": "exclusions",
+              "fieldLabel": "Exclusions / Negative Keywords",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Start Search"
+        }
+      },
+      "id": "2be9d7ed-b134-41a5-a537-a09e1ca1eb18",
+      "name": "Job Requirements Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.4,
+      "position": [
+        -32,
+        -656
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "{{GOOGLE_SHEET_ID_JOB_ORDERS}}",
+          "mode": "list",
+          "cachedResultName": "Job Orders"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status"
+            }
+          ]
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -288,
+        272
+      ],
+      "id": "c9502f34-7b47-458c-a23c-81a480185291",
+      "name": "Job details",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL",
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 100
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        784,
+        -176
+      ],
+      "id": "67c79756-409f-4517-80fa-3b4938eb883e",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/dev_fusion~LinkedIn-Profile-Scraper/run-sync-get-dataset-items?token={{APIFY_API_TOKEN}}&limit=30",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"profileUrls\": [\n    \"{{ $json.url }}\"\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -96,
+        560
+      ],
+      "id": "15a1e604-640f-4c88-aa56-801abcc3e4d6",
+      "name": "Deep Scraper"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e461aa18-e27c-4136-ad24-39e90aae7910",
+              "leftValue": "={{ $json.fullName }}",
+              "rightValue": "Is Empty",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        128,
+        784
+      ],
+      "id": "6db0f4bd-b39a-44a2-9aaa-7259e90de335",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "{{GOOGLE_SHEET_ID_JOB_ORDERS}}",
+          "mode": "list",
+          "cachedResultName": "Job Orders"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Failed",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Profile Link": "={{ $json.linkedinUrl }}",
+            "Error": "={{ $json.error }}"
+          },
+          "matchingColumns": [
+            "Profile Link"
+          ],
+          "schema": [
+            {
+              "id": "Serial No",
+              "displayName": "Serial No",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Profile Link",
+              "displayName": "Profile Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Error",
+              "displayName": "Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        544,
+        800
+      ],
+      "id": "7bbfb297-23b4-400d-a2d5-cb4ddfe22a85",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL",
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        320,
+        560
+      ],
+      "id": "0c8fb924-1f06-4ab0-8e12-3e3b23170d6a",
+      "name": "Wait1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -576,
+        224
+      ],
+      "id": "6e1cad3c-6f02-425b-b596-de4ee966f734",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-20250514",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        768,
+        816
+      ],
+      "id": "a0308348-1d65-40da-9fdc-2758e538d889",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "YOUR_ANTHROPIC_CREDENTIAL",
+          "name": "YOUR_ANTHROPIC_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -512,
+        784
+      ],
+      "id": "a31948d4-c384-4b10-9a9a-5f63a0003960",
+      "name": "Wait2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1264,
+        -176
+      ],
+      "id": "7949abca-12e2-4f74-b8e3-eb8cf50c3359",
+      "name": "Wait3"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "{{GOOGLE_SHEET_ID_CANDIDATES}}",
+          "mode": "list",
+          "cachedResultName": "CV Sheets"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Deep Search Candidates",
+          "mode": "name"
+        },
+        "options": {
+          "dataLocationOnSheet": {
+            "values": {
+              "rangeDefinition": "specifyRangeA1",
+              "range": "B:B"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1232,
+        160
+      ],
+      "id": "8f043036-195b-46fc-b55a-297d13c164ca",
+      "name": "Get existing Links",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL",
+          "name": "YOUR_GOOGLE_SHEETS_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "url",
+              "field2": "Profile Link"
+            }
+          ]
+        },
+        "joinMode": "keepNonMatches",
+        "outputDataFrom": "input1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1616,
+        320
+      ],
+      "id": "476ed64c-2f32-45e1-ac04-20e2fc17b316",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $('Find Profile Links').item.json.data.defaultDatasetId }}/items?token={{APIFY_API_TOKEN}}&limit=30",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1056,
+        -176
+      ],
+      "id": "72b2734a-b8a5-4648-8142-26fed5dca699",
+      "name": "Get Scraper Results"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Get the original URL\nlet url = $input.item.json.url;\n\n// Remove \"/en\" from the end if it exists\nif (url.endsWith('/en')) {\n  url = url.slice(0, -3);\n}\n\n// Return the cleaned URL\nreturn {\n  json: {\n    url: url\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -304,
+        784
+      ],
+      "id": "5edbc25b-1179-4225-9a45-f0c55554d898",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "connections": {
+    "Store Form Responses": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Find Profile Links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Evaluation Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Evaluation Agent": {
+      "main": [
+        [
+          {
+            "node": "Store Candidate Evaluations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Candidate Evaluations": {
+      "main": [
+        []
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Profile Links": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Through Candidates": {
+      "main": [
+        [
+          {
+            "node": "Get existing Links",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Requirements Form": {
+      "main": [
+        [
+          {
+            "node": "Store Form Responses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job details": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get Scraper Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deep Scraper": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "AI Evaluation Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Job details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Evaluation Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "Loop Through Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get existing Links": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Scraper Results": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Deep Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
