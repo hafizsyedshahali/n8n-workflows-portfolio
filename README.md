@@ -13,6 +13,7 @@ Several workflows started from n8n community templates and were extended and ada
 | Project | What it does |
 |---|---|
 | [Suspicious Login Detection](workflows/security/suspicious-login-detection/) | Enriches login events with GreyNoise, IP-API and UserParser, alerts Slack by priority and emails users about new locations or devices |
+| [AI HeadHunter](workflows/ai-agents/ai-headhunter/) | Finds LinkedIn profiles for a role and scores each candidate against written criteria |
 | [WhatsApp HR Assistant Multi-Agent System](workflows/ai-agents/whatsapp-hr-assistant-multi-agent/) | Routes WhatsApp messages to agents for leave, HR policy RAG, attendance, complaints and candidate shortlisting |
 | [WhatsApp Voice Appointment Setter](workflows/customer-service/whatsapp-voice-appointment-setter/) | Books appointments from text or voice notes, syncs Google Calendar and Sheets, and sends reminders |
 | [Multi-Agent SEO Blog Writer](workflows/content-automation/multi-agent-seo-blog-writer/) | Researches search results and writes a full SEO article with internal links into Google Docs |
